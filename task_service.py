@@ -103,7 +103,7 @@ def update_task(task_id, updated_task: TaskCreate):
             description = ?,
             status = ?,
             priority = ?
-            where id = 
+            where id = ?
             """,
             (
                updated_task.title,
