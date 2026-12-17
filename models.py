@@ -2,6 +2,7 @@ from pydantic import BaseModel
 from datetime import datetime
 from typing import List
 from enum import Enum
+from database import create_table
 
 class TaskStatus(str, Enum):
     pending = "pending"

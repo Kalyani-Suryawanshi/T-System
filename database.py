@@ -1,23 +1,31 @@
 import sqlite3
 from pathlib import Path
 
-database = Path(__file__).resolve().parent / "tasks.db"
+DATABASE = Path(__file__).resolve().parent / "tasks.db"
+
 
 def get_connection():
-    connection = sqlite3.connect(database)
+    connection = sqlite3.connect(DATABASE)
     connection.row_factory = sqlite3.Row
     return connection
 
-def create_table():
-    with get_connection() as connection:
-        connection.execute("""
-            create table if not exist tasks(
-                id int primary key autoincrement,
-                title text not null,
-                description text,
-                status text not null,
-                priority text not null,
-                created_at text not null
-            )
 
-""")
+def create_table():
+    connection = get_connection()
+
+    try:
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS tasks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                description TEXT,
+                status TEXT NOT NULL DEFAULT 'pending',
+                priority TEXT NOT NULL DEFAULT 'low',
+                created_at TEXT NOT NULL
+            )
+        """)
+
+        connection.commit()
+
+    finally:
+        connection.close()

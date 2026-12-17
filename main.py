@@ -1,13 +1,53 @@
-from fastapi import FastAPI
-from logging import Logger
-from models import Task
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from logger import logger
+from models import Task, TaskCreate
 from typing import List
+from exceptions import TaskNotFoundError
+from database import create_table
 
-print("MAIN.PY LOADED")
+from task_service import (
+    get_task,
+    get_all_tasks,
+    create_task,
+    update_task,
+    delete_task
+)
 
 app = FastAPI()
 
+create_table()
+
 tasks: List[Task] = []
+
+@app.exception_handler(TaskNotFoundError)
+async def task_not_found_handler(
+    request: Request,
+    exc: TaskNotFoundError
+):
+
+    return JSONResponse(
+        status_code=404,
+        content={"message": exc.message}
+    )
+
+
+@app.exception_handler(Exception)
+async def internal_error_handler(
+    request: Request,
+    exc: Exception
+):
+
+    logger.error(
+        "Internal server error",
+        exc_info=(type(exc), exc, exc.__traceback__)
+    )
+
+    return JSONResponse(
+        status_code=500,
+        content={"message": "Internal Server Error"}
+    )
+
 
 @app.get("/")
 def read_root():
@@ -15,28 +55,22 @@ def read_root():
 
 @app.get("/tasks", response_model=List[Task])
 def get_tasks():
-    return tasks
+    return get_all_tasks()
+
+@app.get("/tasks/{task_id}", response_model=Task)
+def get_t(task_id: int):
+    return get_task(task_id)
 
 @app.post("/tasks", response_model=Task)
-def add_task(task: Task):
-    print(task)
-    tasks.append(task)
-    return task
+def add_task(task: TaskCreate):
+    return create_task(task)
 
 @app.put("/tasks/{task_id}", response_model=Task)
-def update_task(task_id: int, updated_task: Task):
-    for index, task in enumerate(tasks):
-        if task.id == task_id:
-            tasks[index] = updated_task
-            return updated_task
-    return {"error": "Task not found"}
+def edit_task(task_id: int, task : TaskCreate):
+    return update_task(task_id, task)
 
 @app.delete("/tasks/{task_id}", response_model=Task)
-def delete_task(task_id: int):
-    for index, task in enumerate(tasks):
-        if task.id == task_id:
-            deleted = tasks.pop(index)
-            return deleted
-    return {"error":"Task not found"}
+def remove_task(task_id: int):
+    return delete_task(task_id)
 
 
